@@ -2,3 +2,25 @@
  
 
 .preferences{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:14px 18px}.sound-controls,.palette,.swatches,.volume{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.sound-controls button{font-size:13px;padding:9px 12px}.volume,.palette{font-size:13px;color:#a7c3cf}.volume input{width:90px;accent-color:#48d6c5;padding:0}.swatch{width:25px;height:25px;padding:0;border:2px solid #547485;border-radius:50%}.swatch[aria-pressed=true]{outline:2px solid #d5f8ff;outline-offset:2px}.scoreboard{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:12px 18px}.scoreboard span,.scoreboard small{color:#a7c3cf;font-size:13px}.scoreboard strong{color:#58d8c8;font-size:18px}.cell.ship{background:var(--ship-color,#398a99);border-color:#ffffff44}.cell.sunk{background:#713e43;color:#ffb4a8;border-color:#cc7771;font-weight:800}.cell.miss{color:#a5c9d8;background:#244759}.legend span:nth-child(3){color:#ffb4a8}.cell.sunk:hover{outline:none}
+
+/* Soft pink lobby */
+body:has(#game[hidden]){background:radial-gradient(ellipse at 75% 0%,#f8d7e4 0%,transparent 55%),#fcecf2;color:#583b4d;color-scheme:light}
+body:has(#game[hidden]) .panel{background:#fff5f8;border-color:#eac8d7;box-shadow:0 12px 32px #9b55731a}
+body:has(#game[hidden]) .brand small,body:has(#game[hidden]) footer,body:has(#game[hidden]) .tag,body:has(#game[hidden]) .volume,body:has(#game[hidden]) .palette,body:has(#game[hidden]) .lobby p{color:#785568}
+body:has(#game[hidden]) .eyebrow{color:#a34870}body:has(#game[hidden]) .mark,body:has(#game[hidden]) button:not(.secondary):not(.swatch){background:#eeb7ce;color:#543348}
+body:has(#game[hidden]) .secondary,body:has(#game[hidden]) input{background:#f9e3ed;border-color:#dfb9ca;color:#603e51}
+body:has(#game[hidden]) .tag{border-color:#d6aabd}body:has(#game[hidden]) .volume input{accent-color:#b35b82}
+/* Ship plating and short-lived impact effects */
+.cell{position:relative;overflow:visible;isolation:isolate}
+.cell.ship:not(.sunk):not(.hit){background:linear-gradient(155deg,#ffffff42 0%,transparent 36%,#0003 100%),repeating-linear-gradient(90deg,transparent 0 7px,#ffffff20 7px 8px),var(--ship-color,#398a99);box-shadow:inset 0 0 0 1px #ffffff36,inset 0 -3px 0 #0002;border-color:#ffffff55}
+.cell.join-left{border-top-left-radius:0;border-bottom-left-radius:0}.cell.join-right{border-top-right-radius:0;border-bottom-right-radius:0}.cell.join-top{border-top-left-radius:0;border-top-right-radius:0}.cell.join-bottom{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.cell.hit{background:radial-gradient(circle,#ffe1a3 0%,#e88055 30%,#ae4947 70%);text-shadow:0 0 5px #ffe2ab;box-shadow:inset 0 0 7px #ffb17a}
+.cell.sunk{background:repeating-linear-gradient(135deg,#673c46 0 4px,#81424a 4px 8px);color:#ffd2b8;text-shadow:0 0 4px #f27562}
+.cell.impact{z-index:3;animation:impact-glow .8s ease-out}.cell.impact::after{content:'';position:absolute;inset:0;border:2px solid #ffc184;border-radius:50%;pointer-events:none;animation:impact-ring .75s ease-out both}
+.cell.impact-miss::after{border-color:#a9ecff}.cell.impact-sunk::after{border-color:#ff8b67;border-width:3px}
+.burst{position:absolute;inset:0;pointer-events:none;display:block}.burst i{position:absolute;left:48%;top:48%;width:4px;height:4px;border-radius:50%;background:#ffcb88;box-shadow:0 0 5px #ff8a5d;opacity:0;animation:spark-fly .75s ease-out both;--distance:22px}
+.impact-sunk .burst i{--distance:34px;width:5px;height:5px}.impact-miss .burst i{background:#a9ecff;box-shadow:0 0 4px #5ec8e8}
+@keyframes impact-ring{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.5);opacity:0}}
+@keyframes spark-fly{0%{transform:rotate(var(--angle)) translateX(0) scale(1);opacity:1}100%{transform:rotate(var(--angle)) translateX(var(--distance)) scale(.2);opacity:0}}
+@keyframes impact-glow{0%,30%{filter:brightness(1.7)}100%{filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.cell.impact,.cell.impact::after,.burst i{animation:none}.burst{display:none}}

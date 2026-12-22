@@ -29,6 +29,13 @@ $('effects').onclick=()=>{effectsOn=!effectsOn;SeaAudio.setEffects(effectsOn);tr
 $('volume').oninput=()=>SeaAudio.setVolume(Number($('volume').value)/100);
 SeaAudio.setEffects(effectsOn);settings();
 let session=null, s=null, placed=[], vertical=false, hover=null, busy=false;
+const flashes=new Map();
+function flash(side,cell,kind) {flashes.set(side+cell,{kind,until:performance.now()+850});}
+function musicLevel(next) {
+  if(!next.ready || !next.opponentReady) return 0;
+  const remaining=Math.min(fleet.length-next.ownSunk.length,fleet.length-next.sunk.length);
+  return remaining<=2?3:remaining<=4?2:1;
+}
 function error(msg='') { $('error').textContent=msg; }
 async function api(action, data={}) {
   const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...session,...data})});
@@ -40,12 +47,17 @@ function accept(next) {
   if(s && s.ready && next.ready) {
     const newOut=next.outgoing.filter(n=>!s.outgoing.includes(n));
     const newIn=next.incoming.filter(n=>!s.incoming.includes(n));
+    for(const n of newOut) flash('enemy',n,next.hits.includes(n)?'hit':'miss');
+    for(const n of newIn) flash('mine',n,next.ships.flat().includes(n)?'hit':'miss');
+    for(const ship of next.sunk) if(!s.sunk.some(old=>old[0]===ship[0])) ship.forEach(n=>flash('enemy',n,'sunk'));
+    for(const ship of next.ownSunk) if(!s.ownSunk.some(old=>old[0]===ship[0])) ship.forEach(n=>flash('mine',n,'sunk'));
     if(next.sunk.length>s.sunk.length || next.ownSunk.length>s.ownSunk.length) SeaAudio.play('sunk');
     else if(newOut.length) SeaAudio.play(newOut.some(n=>next.hits.includes(n))?'hit':'miss');
     else if(newIn.length) SeaAudio.play(newIn.some(n=>next.ships.flat().includes(n))?'hit':'miss');
   }
   const reset=s && s.ready && !next.ready;
-  if(reset){placed=[];vertical=false;hover=null;}
+  if(reset){placed=[];vertical=false;hover=null;flashes.clear();}
+  SeaAudio.setIntensity(musicLevel(next));
   const changed=JSON.stringify(s)!==JSON.stringify(next);
   s=next;
   if(changed) render();
@@ -122,6 +134,26 @@ function board(id, mine) {
     else if(knownHit){el.classList.add('hit');el.textContent='●';}
     else if(miss){el.classList.add('miss');el.textContent='·';}
     else if(dots.has(n)){el.classList.add('miss');el.textContent='·';}
+    if(el.classList.contains('ship')) {
+      const shape=mine?own.find(ship=>ship.includes(n)):(s.sunk.find(ship=>ship.includes(n)) || s.enemyShips.find(ship=>ship.includes(n)));
+      if(shape) {
+        if(shape.includes(n-1) && n%10>0) el.classList.add('join-left');
+        if(shape.includes(n+1) && n%10<9) el.classList.add('join-right');
+        if(shape.includes(n-10)) el.classList.add('join-top');
+        if(shape.includes(n+10)) el.classList.add('join-bottom');
+      }
+    }
+    const effect=flashes.get(id+n);
+    if(effect && effect.until>performance.now()) {
+      el.classList.add('impact', 'impact-'+effect.kind);
+      const burst=document.createElement('span');burst.className='burst';burst.setAttribute('aria-hidden','true');
+      for(let j=0;j<(effect.kind==='sunk'?8:5);j++) {
+        const spark=document.createElement('i');spark.style.setProperty('--angle',(j*360/(effect.kind==='sunk'?8:5))+'deg');
+        burst.append(spark);
+      }
+      el.append(burst);
+      el.addEventListener('animationend',e=>{if(e.target===el){el.classList.remove('impact','impact-hit','impact-sunk','impact-miss');burst.remove();}},{once:true});
+    }
     if(placing&&preview.includes(n)) el.classList.add(fits(preview,placed)?'preview':'invalid');
     el.setAttribute('aria-label',(mine?'Ваше поле ':'Поле соперника ')+letters[c]+(r+1));
     const canShoot=!mine&&s.ready&&s.opponentReady&&s.winner===null&&s.turn===s.seat&&!outgoing.has(n)&&!dots.has(n);
