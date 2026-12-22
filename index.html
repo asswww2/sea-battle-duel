@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Морской бой · Дуэль</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+  <header><div class="brand"><span class="mark">≈</span><div><small>НАСТОЛЬНЫЕ ИГРЫ</small><h1>Морской бой</h1></div></div><span class="tag">ДУЭЛЬ · 1 НА 1</span></header>
+  <section id="lobby" class="panel lobby"><div class="eyebrow">МОРСКАЯ ДУЭЛЬ</div><h2>Играйте вдвоём</h2><p>Создайте комнату и отправьте ссылку тому, с кем хотите сыграть.</p>
+    <button id="create">Создать комнату</button>
+    <div class="join"><input id="code" placeholder="Код комнаты или ссылка" aria-label="Код комнаты"><button class="secondary" id="join">Войти</button></div>
+  </section>
+  <section id="game" hidden>
+    <div class="panel status"><div><div class="eyebrow" id="phase">КОМНАТА</div><h2 id="message"></h2><p id="hint"></p></div><button class="secondary" id="invite">Скопировать приглашение</button></div>
+    <div id="controls" class="panel controls"><div id="next"></div><div class="actions"><button class="secondary" id="rotate">Повернуть ↻</button><button class="secondary" id="random">Авторасстановка</button><button class="secondary" id="clear">Очистить</button><button id="ready">Готово</button></div></div>
+    <div class="boards"><section class="panel boardpanel"><h3>Ваш флот</h3><div id="mine" class="board"></div></section><section class="panel boardpanel"><h3>Поле соперника</h3><div id="enemy" class="board"></div></section></div>
+    <div class="legend"><span>■ Корабль</span><span>● Попадание</span><span>· Промах</span></div>
+    <button id="again" hidden>Реванш</button><button class="secondary" id="leave">Выйти из комнаты</button>
+  </section>
+  <p id="error" role="alert"></p>
+  <footer>10 × 10 · Классический флот</footer>
+</main><script src="/app.js"></script></body></html>
