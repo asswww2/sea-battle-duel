@@ -3,17 +3,23 @@
 <body>
 <main>
   <header><div class="brand"><span class="mark">≈</span><div><small>НАСТОЛЬНЫЕ ИГРЫ</small><h1>Морской бой</h1></div></div><span class="tag">ДУЭЛЬ · 1 НА 1</span></header>
+  <section class="panel preferences" aria-label="Настройки игры">
+    <div class="sound-controls"><button class="secondary" id="music" aria-pressed="false">♫ Музыка: выкл.</button><button class="secondary" id="effects" aria-pressed="true">Звуки: вкл.</button></div>
+    <label class="volume">Громкость <input id="volume" type="range" min="0" max="100" value="45"></label>
+    <div class="palette"><span>Цвет флота</span><div id="colors" class="swatches"></div></div>
+  </section>
   <section id="lobby" class="panel lobby"><div class="eyebrow">МОРСКАЯ ДУЭЛЬ</div><h2>Играйте вдвоём</h2><p>Создайте комнату и отправьте ссылку тому, с кем хотите сыграть.</p>
     <button id="create">Создать комнату</button>
     <div class="join"><input id="code" placeholder="Код комнаты или ссылка" aria-label="Код комнаты"><button class="secondary" id="join">Войти</button></div>
   </section>
   <section id="game" hidden>
+    <div class="panel scoreboard"><span>Победы</span><strong id="score">Вы 0 : 0 Соперник</strong><small>В этой комнате</small></div>
     <div class="panel status"><div><div class="eyebrow" id="phase">КОМНАТА</div><h2 id="message"></h2><p id="hint"></p></div><button class="secondary" id="invite">Скопировать приглашение</button></div>
     <div id="controls" class="panel controls"><div id="next"></div><div class="actions"><button class="secondary" id="rotate">Повернуть ↻</button><button class="secondary" id="random">Авторасстановка</button><button class="secondary" id="clear">Очистить</button><button id="ready">Готово</button></div></div>
     <div class="boards"><section class="panel boardpanel"><h3>Ваш флот</h3><div id="mine" class="board"></div></section><section class="panel boardpanel"><h3>Поле соперника</h3><div id="enemy" class="board"></div></section></div>
-    <div class="legend"><span>■ Корабль</span><span>● Попадание</span><span>· Промах</span></div>
+    <div class="legend"><span>■ Корабль</span><span>● Попадание</span><span>× Потоплен</span><span>· Вода</span></div>
     <button id="again" hidden>Реванш</button><button class="secondary" id="leave">Выйти из комнаты</button>
   </section>
   <p id="error" role="alert"></p>
   <footer>10 × 10 · Классический флот</footer>
-</main><script src="/app.js"></script></body></html>
+</main><script src="/audio.js"></script><script src="/app.js"></script></body></html>

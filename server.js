@@ -24,16 +24,31 @@ function validFleet(ships) {
   }
   return true;
 }
-function player() { return { token:id(), ships:null, shots:[], again:false }; }
+const colors=['#398a99','#587bd6','#a575d6','#d29445','#4baf81','#d66c80'];
+function player(color) { return { token:id(), ships:null, shots:[], again:false, wins:0, color:colors.includes(color)?color:colors[0] }; }
+function sunkShips(ships,shots) {
+  return (ships||[]).filter(ship=>ship.every(n=>shots.includes(n)));
+}
+function around(ships,shots) {
+  const cells=new Set();
+  for(const ship of sunkShips(ships,shots)) for(const n of ship)
+    for(let r=Math.max(0,Math.floor(n/10)-1);r<=Math.min(9,Math.floor(n/10)+1);r++)
+      for(let c=Math.max(0,n%10-1);c<=Math.min(9,n%10+1);c++)
+        if(!shots.includes(r*10+c) && !ship.includes(r*10+c)) cells.add(r*10+c);
+  return [...cells];
+}
 function state(r,i) {
   const p=r.players[i], other=r.players[1-i];
   return { seat:i, joined:!!other, ready:!!p.ships, opponentReady:!!other?.ships,
     ships:p.ships || [], incoming:other?.shots || [], outgoing:p.shots,
     hits:p.shots.filter(n=>other?.ships?.flat().includes(n)),
+    color:p.color, enemyColor:other?.color || colors[0], wins:p.wins, enemyWins:other?.wins || 0,
+    sunk:sunkShips(other?.ships,p.shots), ownSunk:sunkShips(p.ships,other?.shots || []),
+    autoDots:around(other?.ships,p.shots), ownDots:around(p.ships,other?.shots || []),
     turn:r.turn, winner:r.winner, again:p.again, opponentAgain:!!other?.again,
     enemyShips:r.winner!==null ? other?.ships || [] : [] };
 }
-const files = {'/':'index.html','/app.js':'app.js','/style.css':'style.css'};
+const files = {'/':'index.html','/app.js':'app.js','/audio.js':'audio.js','/style.css':'style.css'};
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(obj));};
@@ -48,7 +63,7 @@ const server=http.createServer(async(req,res)=>{
     for await (const chunk of req) {raw+=chunk;if(raw.length>16000) return send(413,{error:'Слишком большой запрос'});}
     const b=JSON.parse(raw||'{}');
     if(url.pathname==='/api/create') {
-      const code=id().slice(0,12), p=player();
+      const code=id().slice(0,12), p=player(b.color);
       const r={players:[p],turn:0,winner:null,updated:Date.now()};
       rooms.set(code,r);return send(200,{code,token:p.token,...state(r,0)});
     }
@@ -56,19 +71,22 @@ const server=http.createServer(async(req,res)=>{
     if(!r) return send(404,{error:'Комната не найдена. Создайте новую.'});
     if(url.pathname==='/api/join') {
       if(r.players.length>=2) return send(409,{error:'В комнате уже два игрока.'});
-      const p=player();r.players.push(p);r.updated=Date.now();return send(200,{code:b.code,token:p.token,...state(r,1)});
+      const p=player(b.color);r.players.push(p);r.updated=Date.now();return send(200,{code:b.code,token:p.token,...state(r,1)});
     }
     const i=r.players.findIndex(p=>p.token===b.token);
     if(i<0) return send(403,{error:'Не удалось войти в комнату.'});
     const p=r.players[i], other=r.players[1-i];
-    if(url.pathname==='/api/ready') {
+    if(url.pathname==='/api/color') {
+      if(!colors.includes(b.color)) return send(400,{error:'Выберите цвет из палитры.'});
+      p.color=b.color;
+    } else if(url.pathname==='/api/ready') {
       if(p.ships || !validFleet(b.ships)) return send(400,{error:'Проверьте расстановку кораблей.'});
       p.ships=b.ships;
     } else if(url.pathname==='/api/shot') {
-      if(!p.ships || !other?.ships || r.winner!==null || r.turn!==i || !Number.isInteger(b.cell) || b.cell<0 || b.cell>=100 || p.shots.includes(b.cell))
+      if(!p.ships || !other?.ships || r.winner!==null || r.turn!==i || !Number.isInteger(b.cell) || b.cell<0 || b.cell>=100 || p.shots.includes(b.cell) || around(other.ships,p.shots).includes(b.cell))
         return send(400,{error:'Сейчас нельзя выбрать эту клетку.'});
       p.shots.push(b.cell);
-      if(other.ships.flat().every(n=>p.shots.includes(n))) r.winner=i;
+      if(other.ships.flat().every(n=>p.shots.includes(n))) {r.winner=i;p.wins++;}
       else if(!other.ships.flat().includes(b.cell)) r.turn=1-i;
     } else if(url.pathname==='/api/again') {
       if(r.winner===null) return send(400,{error:'Игра ещё продолжается.'});

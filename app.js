@@ -1,6 +1,33 @@
 const $ = id => document.getElementById(id);
 const fleet=[4,3,3,2,2,2,1,1,1,1];
 const letters='АБВГДЕЖЗИК';
+const palette=[['#398a99','Бирюзовый'],['#587bd6','Синий'],['#a575d6','Фиолетовый'],['#d29445','Золотой'],['#4baf81','Зелёный'],['#d66c80','Розовый']];
+let color=palette[0][0], musicOn=false, effectsOn=true;
+try {
+  const saved=localStorage.getItem('seaColor');
+  if(palette.some(([c])=>c===saved)) color=saved;
+  effectsOn=localStorage.getItem('seaEffects')!=='off';
+} catch {}
+document.addEventListener('pointerdown',()=>SeaAudio.unlock(),{passive:true});
+document.addEventListener('keydown',()=>SeaAudio.unlock());
+function settings() {
+  $('music').textContent=musicOn?'♫ Музыка: вкл.':'♫ Музыка: выкл.';
+  $('music').setAttribute('aria-pressed',String(musicOn));
+  $('effects').textContent=effectsOn?'Звуки: вкл.':'Звуки: выкл.';
+  $('effects').setAttribute('aria-pressed',String(effectsOn));
+  $('colors').replaceChildren();
+  for(const [c,name] of palette) {
+    const b=document.createElement('button');b.type='button';b.className='swatch';
+    b.style.backgroundColor=c;b.title=name;b.setAttribute('aria-label',name);
+    b.setAttribute('aria-pressed',String(c===color));
+    b.onclick=()=>{color=c;try{localStorage.setItem('seaColor',c);}catch{} settings();if(s) render();};
+    $('colors').append(b);
+  }
+}
+$('music').onclick=()=>{musicOn=!musicOn;SeaAudio.setMusic(musicOn);settings();};
+$('effects').onclick=()=>{effectsOn=!effectsOn;SeaAudio.setEffects(effectsOn);try{localStorage.setItem('seaEffects',effectsOn?'on':'off');}catch{} settings();};
+$('volume').oninput=()=>SeaAudio.setVolume(Number($('volume').value)/100);
+SeaAudio.setEffects(effectsOn);settings();
 let session=null, s=null, placed=[], vertical=false, hover=null, busy=false;
 function error(msg='') { $('error').textContent=msg; }
 async function api(action, data={}) {
@@ -10,6 +37,13 @@ async function api(action, data={}) {
   return body;
 }
 function accept(next) {
+  if(s && s.ready && next.ready) {
+    const newOut=next.outgoing.filter(n=>!s.outgoing.includes(n));
+    const newIn=next.incoming.filter(n=>!s.incoming.includes(n));
+    if(next.sunk.length>s.sunk.length || next.ownSunk.length>s.ownSunk.length) SeaAudio.play('sunk');
+    else if(newOut.length) SeaAudio.play(newOut.some(n=>next.hits.includes(n))?'hit':'miss');
+    else if(newIn.length) SeaAudio.play(newIn.some(n=>next.ships.flat().includes(n))?'hit':'miss');
+  }
   const reset=s && s.ready && !next.ready;
   if(reset){placed=[];vertical=false;hover=null;}
   const changed=JSON.stringify(s)!==JSON.stringify(next);
@@ -32,7 +66,7 @@ async function enter(create) {
   const code=extractCode($('code').value);
   if(!create && !code) return error('Введите код комнаты.');
   try {
-    const result=await api(create?'create':'join',create?{}:{code});
+    const result=await api(create?'create':'join',create?{color}:{code,color});
     session={code:result.code,token:result.token};
     sessionStorage.setItem('seaSession',JSON.stringify(session));
     placed=[];s=null;
@@ -69,6 +103,8 @@ function board(id, mine) {
   const own=s.ready?s.ships:placed;
   const occupied=new Set(own.flat()), incoming=new Set(s.incoming), outgoing=new Set(s.outgoing);
   const enemy=new Set(s.enemyShips.flat());
+  const sunk=new Set((mine?s.ownSunk:s.sunk).flat());
+  const dots=new Set(mine?s.ownDots:s.autoDots);
   const placing=mine&&!s.ready && s.winner===null;
   const preview=placing && hover!==null && placed.length<fleet.length ? cells(hover,fleet[placed.length],vertical):[];
   for(let r=-1;r<10;r++) for(let c=-1;c<10;c++){
@@ -77,15 +113,18 @@ function board(id, mine) {
     }
     const n=r*10+c, el=document.createElement('button');
     el.className='cell';el.type='button';
-    const hit=mine?incoming.has(n)&&occupied.has(n):outgoing.has(n)&&(enemy.has(n)||s.winner===null);
-    const knownHit=mine?hit:outgoing.has(n) && (s.winner!==null?enemy.has(n):s.hits?.includes(n));
+    const knownHit=mine?incoming.has(n)&&occupied.has(n):s.hits.includes(n);
     const miss=mine?incoming.has(n)&&!occupied.has(n):outgoing.has(n)&&!knownHit;
-    if(mine&&occupied.has(n) || !mine&&s.winner!==null&&enemy.has(n)) el.classList.add('ship');
-    if(knownHit){el.classList.add('hit');el.textContent='●';}
+    if(mine&&occupied.has(n) || !mine&&(sunk.has(n)||s.winner!==null&&enemy.has(n))) {
+      el.classList.add('ship');el.style.setProperty('--ship-color',mine?color:s.enemyColor);
+    }
+    if(sunk.has(n)){el.classList.add('sunk');el.textContent='×';}
+    else if(knownHit){el.classList.add('hit');el.textContent='●';}
     else if(miss){el.classList.add('miss');el.textContent='·';}
+    else if(dots.has(n)){el.classList.add('miss');el.textContent='·';}
     if(placing&&preview.includes(n)) el.classList.add(fits(preview,placed)?'preview':'invalid');
     el.setAttribute('aria-label',(mine?'Ваше поле ':'Поле соперника ')+letters[c]+(r+1));
-    const canShoot=!mine&&s.ready&&s.opponentReady&&s.winner===null&&s.turn===s.seat&&!outgoing.has(n);
+    const canShoot=!mine&&s.ready&&s.opponentReady&&s.winner===null&&s.turn===s.seat&&!outgoing.has(n)&&!dots.has(n);
     el.disabled=!(placing&&placed.length<fleet.length || canShoot);
     el.onclick=()=>{
       if(placing){
@@ -107,6 +146,7 @@ $('mine').onmouseleave=()=>{hover=null;paintPreview();};
 function render(){
   if(!s) return;
   $('lobby').hidden=true;$('game').hidden=false;
+  $('score').textContent='Вы '+s.wins+' : '+s.enemyWins+' Соперник';
   const finished=s.winner!==null;
   $('controls').hidden=s.ready||finished;
   $('again').hidden=!finished;
@@ -138,7 +178,10 @@ $('invite').onclick=async()=>{
 async function poll(){
   if(!session||busy) return;
   busy=true;
-  try {accept(await api('state'));}
+  try {
+    const next=await api('state');
+    accept(next.color!==color?await api('color',{color}):next);
+  }
   catch(e){error(e.message+' Проверьте соединение или выйдите из комнаты.');}
   finally {busy=false;}
 }
