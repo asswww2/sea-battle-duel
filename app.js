@@ -224,7 +224,7 @@ async function poll(){
   finally {busy=false;}
 }
 const room=new URLSearchParams(location.search).get('room');
-if(room){$('code').value=room;}
+if(room){$('code').value=room;enter(false);}
 else {
   try {session=JSON.parse(sessionStorage.getItem('seaSession')||'null');} catch {}
   if(session) poll();
