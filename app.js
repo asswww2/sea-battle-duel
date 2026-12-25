@@ -13,7 +13,7 @@ document.body.classList.toggle('dark-theme',darkTheme);
 document.addEventListener('pointerdown',()=>SeaAudio.unlock(),{passive:true});
 document.addEventListener('keydown',()=>SeaAudio.unlock());
 function settings() {
-  $('theme').textContent=darkTheme?'Светлая тема: выкл.':'Тёмная тема: выкл.';
+  $('theme').textContent='Тёмная тема: '+(darkTheme?'вкл.':'выкл.');
   $('theme').setAttribute('aria-pressed',String(darkTheme));
   $('music').textContent=musicOn?'♫ Музыка: вкл.':'♫ Музыка: выкл.';
   $('music').setAttribute('aria-pressed',String(musicOn));
