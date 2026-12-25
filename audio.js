@@ -1,6 +1,8 @@
 // Original synthesized soundtrack. The arrangement grows as the fleets shrink.
 const SeaAudio = (() => {
   let ctx, master, musicBus, timer, next=0, step=0, music=false, effects=true, volume=.45, intensity=0;
+  const resultSounds={win:new Audio('/victory.mp3'),lose:new Audio('/defeat.mp3')};
+  for(const audio of Object.values(resultSounds)){audio.preload='auto';audio.volume=.78;}
   const roots=[38,34,36,33];
   const melody=[0,7,12,10,7,3, 0,7,15,12,10,7, 0,5,12,8,7,5, -2,5,10,7,3,0];
   const hz=n=>440*Math.pow(2,(n-69)/12);
@@ -78,6 +80,7 @@ const SeaAudio = (() => {
     setMusic(on){music=on;if(on && init()){musicBus.gain.setTargetAtTime(.5,ctx.currentTime,.04);next=ctx.currentTime+.04;step=0;clearInterval(timer);schedule();timer=setInterval(schedule,80);}
       else {clearInterval(timer);if(musicBus && ctx) musicBus.gain.setTargetAtTime(.0001,ctx.currentTime,.04);}},
     setEffects(on){effects=on;},
+    playResult(won){if(!effects)return;const audio=resultSounds[won?'win':'lose'];audio.currentTime=0;audio.play().catch(()=>{});},
     setVolume(v){volume=v;if(master) master.gain.setTargetAtTime(volume*.65,ctx.currentTime,.05);},
     play(kind){
       if(!effects || !ctx || ctx.state!=='running') return;

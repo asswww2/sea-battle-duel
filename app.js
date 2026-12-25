@@ -2,15 +2,19 @@ const $ = id => document.getElementById(id);
 const fleet=[4,3,3,2,2,2,1,1,1,1];
 const letters='АБВГДЕЖЗИК';
 const palette=[['#398a99','Бирюзовый'],['#587bd6','Синий'],['#a575d6','Фиолетовый'],['#d29445','Золотой'],['#4baf81','Зелёный'],['#d66c80','Розовый']];
-let color=palette[0][0], musicOn=false, effectsOn=true;
+let color=palette[0][0], musicOn=false, effectsOn=true, darkTheme=false;
 try {
   const saved=localStorage.getItem('seaColor');
   if(palette.some(([c])=>c===saved)) color=saved;
   effectsOn=localStorage.getItem('seaEffects')!=='off';
+  darkTheme=localStorage.getItem('seaTheme')==='dark';
 } catch {}
+document.body.classList.toggle('dark-theme',darkTheme);
 document.addEventListener('pointerdown',()=>SeaAudio.unlock(),{passive:true});
 document.addEventListener('keydown',()=>SeaAudio.unlock());
 function settings() {
+  $('theme').textContent=darkTheme?'Светлая тема: выкл.':'Тёмная тема: выкл.';
+  $('theme').setAttribute('aria-pressed',String(darkTheme));
   $('music').textContent=musicOn?'♫ Музыка: вкл.':'♫ Музыка: выкл.';
   $('music').setAttribute('aria-pressed',String(musicOn));
   $('effects').textContent=effectsOn?'Звуки: вкл.':'Звуки: выкл.';
@@ -25,6 +29,7 @@ function settings() {
   }
 }
 $('music').onclick=()=>{musicOn=!musicOn;SeaAudio.setMusic(musicOn);settings();};
+$('theme').onclick=()=>{darkTheme=!darkTheme;document.body.classList.toggle('dark-theme',darkTheme);try{localStorage.setItem('seaTheme',darkTheme?'dark':'pink');}catch{} settings();};
 $('effects').onclick=()=>{effectsOn=!effectsOn;SeaAudio.setEffects(effectsOn);try{localStorage.setItem('seaEffects',effectsOn?'on':'off');}catch{} settings();};
 $('volume').oninput=()=>SeaAudio.setVolume(Number($('volume').value)/100);
 SeaAudio.setEffects(effectsOn);settings();
@@ -44,6 +49,7 @@ async function api(action, data={}) {
   return body;
 }
 function accept(next) {
+  if(s && s.winner===null && next.winner!==null) SeaAudio.playResult(next.winner===next.seat);
   if(s && s.ready && next.ready) {
     const newOut=next.outgoing.filter(n=>!s.outgoing.includes(n));
     const newIn=next.incoming.filter(n=>!s.incoming.includes(n));

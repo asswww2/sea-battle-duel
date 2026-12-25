@@ -48,13 +48,13 @@ function state(r,i) {
     turn:r.turn, winner:r.winner, again:p.again, opponentAgain:!!other?.again,
     enemyShips:r.winner!==null ? other?.ships || [] : [] };
 }
-const files = {'/':'index.html','/app.js':'app.js','/audio.js':'audio.js','/style.css':'style.css'};
+const files = {'/':'index.html','/app.js':'app.js','/audio.js':'audio.js','/style.css':'style.css','/victory.mp3':'victory.mp3','/defeat.mp3':'defeat.mp3'};
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(obj));};
   if(req.method==='GET' && files[url.pathname]) {
     const f=files[url.pathname];
-    res.writeHead(200,{'Content-Type': f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});
+    res.writeHead(200,{'Content-Type': f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css; charset=utf-8':f.endsWith('.mp3')?'audio/mpeg':'text/javascript; charset=utf-8','Cache-Control':f.endsWith('.mp3')?'public, max-age=3600':'no-cache'});
     return fs.createReadStream(path.join(__dirname,f)).pipe(res);
   }
   if(req.method!=='POST' || !url.pathname.startsWith('/api/')) return send(404,{error:'Страница не найдена'});
